@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Serialization.Metadata;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,7 +131,7 @@ static async Task Demo3_HostAndIOptionsIntegration()
   using var tempDir = new TempDirectory();
   var key = GenerateBase64Key();
 
-  Action<ISecureConfigBuilder> configure = builder =>
+  void Configure(ISecureConfigBuilder builder)
   {
     builder
       .WithBase64EncryptionKey(key)
@@ -143,14 +142,14 @@ static async Task Demo3_HostAndIOptionsIntegration()
         FileName = "demo3.json",
       })
       .AddJsonAotContext(AppJsonContext.Default);
-  };
+  }
 
   var host = await Host.CreateDefaultBuilder()
-    .ConfigureAppConfiguration((_, b) => b.AddSecureConfig(configure))
+    .ConfigureAppConfiguration((_, b) => b.AddSecureConfig(Configure))
     .ConfigureServices((ctx, s) =>
     {
       s.Configure<ApiOptions>(ctx.Configuration.GetSection(nameof(ApiOptions)));
-      s.AddSecureConfig(configure);
+      s.AddSecureConfig(Configure);
     })
     .StartAsync();
 
@@ -320,8 +319,8 @@ static async Task Demo7_TypedAOTOverloads()
   var provider = services.BuildServiceProvider();
   var secureConfig = provider.GetRequiredService<ISecureConfig>();
 
-  JsonTypeInfo<DatabaseSettings> dbTypeInfo = AppJsonContext.Default.DatabaseSettings;
-  JsonTypeInfo<SmtpSettings> smtpTypeInfo = AppJsonContext.Default.SmtpSettings;
+  var dbTypeInfo = AppJsonContext.Default.DatabaseSettings;
+  var smtpTypeInfo = AppJsonContext.Default.SmtpSettings;
 
   Console.WriteLine("  Setting values using explicit JsonTypeInfo<T> overloads...");
   await secureConfig.SetAsync(
@@ -377,14 +376,9 @@ sealed class TempDirectory : IDisposable
   }
 }
 
-sealed class InMemoryStorageProvider : ISecureStorageProvider
+sealed class InMemoryStorageProvider(Dictionary<string, string> store) : ISecureStorageProvider
 {
-  private readonly Dictionary<string, string> _store;
-
-  public InMemoryStorageProvider(Dictionary<string, string> store)
-  {
-    _store = store;
-  }
+  private readonly Dictionary<string, string> _store = store;
 
   public event EventHandler? StorageChanged;
 
@@ -415,14 +409,9 @@ sealed class InMemoryStorageProvider : ISecureStorageProvider
   }
 }
 
-sealed class EnvironmentVariableKeyProvider : IEncryptionKeyProvider
+sealed class EnvironmentVariableKeyProvider(string variableName) : IEncryptionKeyProvider
 {
-  private readonly string _variableName;
-
-  public EnvironmentVariableKeyProvider(string variableName)
-  {
-    _variableName = variableName;
-  }
+  private readonly string _variableName = variableName;
 
   public byte[] GetKey()
   {
