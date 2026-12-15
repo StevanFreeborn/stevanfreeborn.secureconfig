@@ -43,7 +43,11 @@
     <ExcludeByFile>**/Program.cs</ExcludeByFile>
   </PropertyGroup>
 
-  <Target Name="GenerateHtmlCoverageReport" AfterTargets="GenerateCoverageResultAfterTest" Condition="'$(TargetFramework)' != ''">
+  <!--
+    The HTML report requires the reportgenerator global tool, so it is opt-in:
+    dotnet test -p:GenerateCoverageReport=true
+  -->
+  <Target Name="GenerateHtmlCoverageReport" AfterTargets="GenerateCoverageResultAfterTest" Condition="'$(TargetFramework)' != '' and '$(GenerateCoverageReport)' == 'true'">
     <Exec Command="reportgenerator -reports:$(CoverageOutputDirectory)*.xml -targetdir:$(CoverageOutputDirectory)Report/ -reporttypes:Html_Dark" />
   </Target>
 
