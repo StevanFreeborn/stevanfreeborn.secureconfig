@@ -1,0 +1,35 @@
+name: Pull Request
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+jobs:
+  build-and-test:
+    name: Build, format, test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+            11.0.x
+      - name: Restore
+        run: dotnet restore StevanFreeborn.SecureConfig.slnx
+      - name: Build
+        run: dotnet build StevanFreeborn.SecureConfig.slnx --no-restore -c Release
+      - name: Check formatting
+        run: dotnet format StevanFreeborn.SecureConfig.slnx --verify-no-changes
+      - name: Test
+        run: dotnet test StevanFreeborn.SecureConfig.slnx --no-build -c Release --verbosity normal
+      - name: Pack (validation)
+        run: |
+          dotnet pack src/StevanFreeborn.Extensions.Configuration.Secure/StevanFreeborn.Extensions.Configuration.Secure.csproj --no-build -c Release -o ./artifacts
+          dotnet pack src/StevanFreeborn.Extensions.Configuration.Secure.Cli/StevanFreeborn.Extensions.Configuration.Secure.Cli.csproj --no-build -c Release -o ./artifacts
