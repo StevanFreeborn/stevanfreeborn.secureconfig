@@ -1,0 +1,206 @@
+name: Publish
+on:
+  workflow_dispatch:
+    inputs:
+      release_as:
+        description: 'Optional versionize --release-as value'
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/README.md'
+      - '**/.gitignore'
+      - '**/.editorconfig'
+      - '**/LICENSE.md'
+      - '.github/**'
+      - 'docs/**'
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      is_new_version: ${{ steps.versionize.outcome == 'success' }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+            11.0.x
+      - name: Install versionize
+        run: dotnet tool install --global Versionize
+      - name: Configure git
+        run: |
+          git config --local user.email "65925598+StevanFreeborn@users.noreply.github.com"
+          git config --local user.name "Stevan Freeborn"
+      - name: Run versionize
+        id: versionize
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.release_as }}" ]; then
+            versionize --release-as "${{ inputs.release_as }}" --skip-dirty --commit-suffix "[skip ci]"
+          else
+            versionize --skip-dirty --commit-suffix "[skip ci]"
+          fi
+        continue-on-error: true
+      - name: Sync version to Directory.Build.props
+        id: version
+        if: steps.versionize.outcome == 'success'
+        shell: bash
+        run: |
+          TAG=$(git describe --tags --abbrev=0)
+          VERSION="${TAG#v}"
+          sed -i "s|<Version>.*</Version>|<Version>${VERSION}</Version>|" Directory.Build.props
+          git add Directory.Build.props
+          git diff --cached --quiet || git commit --amend --no-edit
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Push changes and tags
+        if: steps.versionize.outcome == 'success'
+        uses: ad-m/github-push-action@v1
+        with:
+          github_token: ${{ github.token }}
+          branch: ${{ github.ref }}
+          tags: true
+  publish_nuget:
+    name: Pack and publish NuGet packages
+    needs: version
+    if: needs.version.outputs.is_new_version == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.version.outputs.tag }}
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+            11.0.x
+      - name: Restore
+        run: dotnet restore StevanFreeborn.SecureConfig.slnx
+      - name: Pack library
+        run: dotnet pack src/StevanFreeborn.Extensions.Configuration.Secure/StevanFreeborn.Extensions.Configuration.Secure.csproj -c Release -o ./artifacts
+      - name: Pack CLI tool
+        run: dotnet pack src/StevanFreeborn.Extensions.Configuration.Secure.Cli/StevanFreeborn.Extensions.Configuration.Secure.Cli.csproj -c Release -o ./artifacts
+      - name: Push packages to NuGet
+        run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages
+          path: ./artifacts/*.nupkg
+  publish_binaries:
+    name: Publish AOT binary (${{ matrix.rid }})
+    needs: version
+    if: needs.version.outputs.is_new_version == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+            archive_ext: zip
+          - rid: win-arm64
+            os: windows-11-arm
+            archive_ext: zip
+          - rid: linux-x64
+            os: ubuntu-latest
+            archive_ext: zip
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+            archive_ext: zip
+          - rid: osx-x64
+            os: macos-15-intel
+            archive_ext: zip
+          - rid: osx-arm64
+            os: macos-latest
+            archive_ext: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.version.outputs.tag }}
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+            11.0.x
+      - name: Install Linux AOT prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+      - name: Publish AOT binary
+        run: dotnet publish src/StevanFreeborn.Extensions.Configuration.Secure.Cli/StevanFreeborn.Extensions.Configuration.Secure.Cli.csproj -c Release -r ${{ matrix.rid }} -o ./dist/${{ matrix.rid }} /p:PublishAot=true /p:StripSymbols=true
+      - name: Create archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ./dist/release | Out-Null
+          Compress-Archive -Path ./dist/${{ matrix.rid }}/* -DestinationPath ./dist/release/secure-config-${{ matrix.rid }}.zip
+      - name: Create archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p ./dist/release
+          zip -j ./dist/release/secure-config-${{ matrix.rid }}.zip ./dist/${{ matrix.rid }}/*
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: secure-config-${{ matrix.rid }}
+          path: ./dist/release/secure-config-${{ matrix.rid }}.zip
+  create_release:
+    name: Create GitHub release
+    needs: [version, publish_nuget, publish_binaries]
+    if: needs.version.outputs.is_new_version == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.version.outputs.tag }}
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: secure-config-*
+          path: ./dist/release
+          merge-multiple: true
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: ./dist/release
+          output-file: ./dist/release/secure-config-sbom.spdx.json
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ github.token }}
+          name: secure-config ${{ needs.version.outputs.tag }}
+          tag_name: ${{ needs.version.outputs.tag }}
+          draft: false
+          generate_release_notes: false
+          body_path: CHANGELOG.md
+          files: |
+            ./dist/release/secure-config-*.zip
+            ./dist/release/secure-config-sbom.spdx.json
