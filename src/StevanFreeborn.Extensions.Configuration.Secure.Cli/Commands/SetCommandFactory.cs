@@ -58,6 +58,7 @@ internal sealed class SetCommandFactory(
     await _secureConfig.SetAsync(key, value, ct);
 
     _terminal.WriteLine($"Successfully set value of {key}");
+
     return ExitCodes.Success;
   }
 }
