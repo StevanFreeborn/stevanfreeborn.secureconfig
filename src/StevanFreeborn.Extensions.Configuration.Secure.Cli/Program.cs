@@ -25,12 +25,8 @@ await Host.CreateDefaultBuilder(args)
       var cliOptions = new SecureConfigCliOptions();
       ctx.Configuration.Bind(cliOptions);
 
-      var profileName = ctx.Configuration.GetValue<string>("profile") ?? cliOptions.DefaultProfile;
-
-      if (cliOptions.Profiles.TryGetValue(profileName, out var profile) is false)
-      {
-        throw new InvalidOperationException($"Secure configuration profile '{profileName}' not found.");
-      }
+      var profileName = ctx.Configuration.GetValue<string>("profile");
+      var profile = SecureConfigProfileResolver.Resolve(cliOptions, profileName);
 
       b.AddJsonAotContext(CliJsonContext.Default).ApplyProfile(profile);
     });
