@@ -42,6 +42,7 @@ internal sealed class MachineIdKeyGenerator : IMachineIdKeyGenerator
       if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
       {
         const string machineIdPath = "/etc/machine-id";
+
         if (File.Exists(machineIdPath))
         {
           return File.ReadAllText(machineIdPath).Trim();
@@ -87,6 +88,7 @@ internal sealed class MachineIdKeyGenerator : IMachineIdKeyGenerator
     }
 
     _logger.LogUsingFallbackStrategy();
+
     return $"{Environment.MachineName}_{Environment.UserName}";
   }
 }

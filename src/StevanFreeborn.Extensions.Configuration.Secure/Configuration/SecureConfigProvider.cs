@@ -30,9 +30,7 @@ internal class SecureConfigProvider : ConfigurationProvider, IDisposable
 
   public override void Load()
   {
-#pragma warning disable CA1849 // Call async methods when in an async method
     var encryptedData = _storageProvider.ReadAllAsync().GetAwaiter().GetResult();
-#pragma warning restore CA1849 // Call async methods when in an async method
     Data = ProcessAndDecryptData(encryptedData);
   }
 

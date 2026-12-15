@@ -75,6 +75,7 @@ internal sealed class GetCommandFactory(
     }
 
     _terminal.WriteLine(value);
+
     return ExitCodes.Success;
   }
 }

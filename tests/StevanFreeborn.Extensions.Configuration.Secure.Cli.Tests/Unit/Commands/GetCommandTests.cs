@@ -50,7 +50,7 @@ public class GetCommandTests
   {
     var expectedKey = "key";
     var expectedValue = "value";
-    
+
     _mockSecureConfig
       .Setup(m => m.GetAsync<string>(expectedKey, It.IsAny<CancellationToken>()))
       .ReturnsAsync(expectedValue);
@@ -65,7 +65,7 @@ public class GetCommandTests
   {
     var expectedKey = "key";
     var expectedValue = JsonSerializer.Serialize(new { ApiKey = "Key" });
-    
+
     _mockSecureConfig
       .Setup(m => m.GetAsync<string>(expectedKey, It.IsAny<CancellationToken>()))
       .ReturnsAsync(expectedValue);
@@ -82,7 +82,7 @@ public class GetCommandTests
     var testValue = new { ApiKey = "Key" };
     var expectedValue = JsonSerializer.Serialize(testValue);
     var expectedPrintedValue = JsonSerializer.Serialize(testValue, JsonOptions);
-    
+
     _mockSecureConfig
       .Setup(m => m.GetAsync<string>(expectedKey, It.IsAny<CancellationToken>()))
       .ReturnsAsync(expectedValue);

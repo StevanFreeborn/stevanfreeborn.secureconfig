@@ -18,9 +18,7 @@ internal static class SecureConfigBuilderExtensions
 
   private static void ConfigureStorage(ISecureConfigBuilder builder, StorageProviderOptions options)
   {
-#pragma warning disable CA1308 // Normalize strings to uppercase
     switch (options.Type.ToLowerInvariant())
-#pragma warning restore CA1308 // Normalize strings to uppercase
     {
       case StorageProviderTypes.Json:
         builder.UseJsonFileStorage(opt =>
@@ -36,9 +34,7 @@ internal static class SecureConfigBuilderExtensions
 
   private static void ConfigureKey(ISecureConfigBuilder builder, KeyProviderOptions options)
   {
-#pragma warning disable CA1308 // Normalize strings to uppercase
     switch (options.Type.ToLowerInvariant())
-#pragma warning restore CA1308 // Normalize strings to uppercase
     {
       case KeyProviderTypes.MachineId:
         builder.WithMachineIdKey();
@@ -53,9 +49,7 @@ internal static class SecureConfigBuilderExtensions
 
   private static void ConfigureCrypto(ISecureConfigBuilder builder, CryptoProviderOptions options)
   {
-#pragma warning disable CA1308 // Normalize strings to uppercase
     switch (options.Type.ToLowerInvariant())
-#pragma warning restore CA1308 // Normalize strings to uppercase
     {
       case CryptoProviderTypes.Aes:
         builder.WithAesCryptoProvider();

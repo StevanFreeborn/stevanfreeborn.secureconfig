@@ -16,8 +16,7 @@ internal sealed class JsonFileStorageProvider : ISecureStorageProvider
 
   public JsonFileStorageProvider(JsonStorageOptions options)
   {
-    _options = options
-      ?? throw new ArgumentNullException(nameof(options));
+    _options = options ?? throw new ArgumentNullException(nameof(options));
 
     var directory = Path.GetDirectoryName(_options.FullPath);
 
