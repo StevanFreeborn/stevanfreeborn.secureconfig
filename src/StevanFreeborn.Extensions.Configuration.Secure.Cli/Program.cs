@@ -35,6 +35,9 @@ await Host.CreateDefaultBuilder(args)
     services.AddSingleton<ICommandFactory, GetCommandFactory>();
     services.AddSingleton<ICommandFactory, SetCommandFactory>();
     services.AddSingleton<ICommandFactory, DeleteCommandFactory>();
+    services.AddSingleton<ICommandFactory, ListCommandFactory>();
+    services.AddSingleton<ICommandFactory, KeygenCommandFactory>();
+    services.AddSingleton<ICommandFactory, InitCommandFactory>();
     services.AddHostedService<SecureConfigCli>();
   })
   .RunConsoleAsync();
