@@ -9,6 +9,14 @@
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     <InvariantGlobalization>true</InvariantGlobalization>
 
+    <!--
+      AOT is only enabled for RID-specific publishes (the standalone binaries).
+      Keeping it out of the default build lets the project still be packed as a
+      regular .NET tool.
+    -->
+    <PublishAot Condition="'$(RuntimeIdentifier)' != ''">true</PublishAot>
+    <StripSymbols Condition="'$(RuntimeIdentifier)' != ''">true</StripSymbols>
+
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>All</AnalysisMode>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

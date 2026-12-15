@@ -150,7 +150,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
       - name: Publish AOT binary
-        run: dotnet publish src/StevanFreeborn.Extensions.Configuration.Secure.Cli/StevanFreeborn.Extensions.Configuration.Secure.Cli.csproj -c Release -r ${{ matrix.rid }} -o ./dist/${{ matrix.rid }} /p:PublishAot=true /p:StripSymbols=true
+        run: dotnet publish src/StevanFreeborn.Extensions.Configuration.Secure.Cli/StevanFreeborn.Extensions.Configuration.Secure.Cli.csproj -c Release -r ${{ matrix.rid }} -o ./dist/${{ matrix.rid }}
       - name: Create archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
