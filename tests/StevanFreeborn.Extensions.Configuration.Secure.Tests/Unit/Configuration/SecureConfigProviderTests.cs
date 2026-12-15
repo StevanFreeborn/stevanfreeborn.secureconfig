@@ -78,7 +78,7 @@ public class SecureConfigProviderTests
     _mockLogger.Verify(logger => logger.Log(
         LogLevel.Warning,
         It.Is<EventId>(id => id.Id == 3),
-        It.Is<It.IsAnyType>((state, type) => state.ToString()!.Contains("Failed to decrypt value for key")),
+        It.Is<It.IsAnyType>((state, type) => state != null && state.ToString()!.Contains("Failed to decrypt value for key")),
         It.IsAny<Exception>(),
         It.IsAny<Func<It.IsAnyType, Exception?, string>>()
       ),
@@ -504,7 +504,7 @@ public class SecureConfigProviderTests
     _mockLogger.Verify(x => x.Log(
         LogLevel.Warning,
         It.IsAny<EventId>(),
-        It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("Bad")),
+        It.Is<It.IsAnyType>((v, _) => v != null && v.ToString()!.Contains("Bad")),
         It.IsAny<Exception>(),
         It.IsAny<Func<It.IsAnyType, Exception?, string>>()
       ),
