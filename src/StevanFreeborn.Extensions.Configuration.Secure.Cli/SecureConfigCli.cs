@@ -10,13 +10,13 @@ internal sealed class SecureConfigCli : IHostedService
 {
   private readonly string[] _args;
   private readonly IHostApplicationLifetime _lifetime;
-  private readonly RootCommand _rootCommand = new("secure-config is a command line utility used to manage your encrypted configuration")
-  {
+  private readonly RootCommand _rootCommand = [
+    with("secure-config is a command line utility used to manage your encrypted configuration"),
     new Option<string>("--profile")
     {
       Description = "Allows specifying which profile to use from the appsettings.json file.",
     },
-  };
+  ];
 
   public SecureConfigCli(
     string[] args,
@@ -35,7 +35,7 @@ internal sealed class SecureConfigCli : IHostedService
 
   public async Task StartAsync(CancellationToken cancellationToken)
   {
-    var exitCode = await _rootCommand.Parse(_args[1..]).InvokeAsync(cancellationToken: cancellationToken);
+    var exitCode = await _rootCommand.Parse(_args).InvokeAsync(cancellationToken: cancellationToken);
     Environment.ExitCode = exitCode;
 
     _lifetime.StopApplication();
