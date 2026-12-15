@@ -78,7 +78,11 @@ internal sealed class SecureConfig(
   {
     try
     {
+#if NET10_0_OR_GREATER
+      return _jsonOptions.GetTypeInfo<T>()
+#else
       return (JsonTypeInfo<T>?)_jsonOptions.GetTypeInfo(typeof(T))
+#endif
         ?? throw new InvalidOperationException($"AOT metadata for type '{typeof(T).Name}' is missing. Did you forget to register it via {nameof(SecureConfigBuilder.AddJsonAotContext)}()?");
     }
     catch (NotSupportedException ex)
